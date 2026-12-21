@@ -8,8 +8,8 @@
         android:allowBackup="true"
         android:label="2D Toon Maker"
         android:supportsRtl="true"
-        android:theme="@style/Theme.Material3.Dark.NoActionBar">
-
+        android:theme="@style/Theme.AppCompat.NoActionBar">
+        
         <!-- Google AdMob Official Test App ID -->
         <meta-data
             android:name="com.google.android.gms.ads.APPLICATION_ID"
