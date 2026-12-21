@@ -32,13 +32,28 @@ class CartoonStageView @JvmOverloads constructor(
         color = Color.parseColor("#334155")
     }
 
-    // Load Professional PNG Parts from res/drawable
-    private val bgBmp = BitmapFactory.decodeResource(resources, R.drawable.bg)
-    private val head1Bmp = BitmapFactory.decodeResource(resources, R.drawable.boy_head1)
-    private val head2Bmp = BitmapFactory.decodeResource(resources, R.drawable.boy_head2)
-    private val bodyBmp = BitmapFactory.decodeResource(resources, R.drawable.boy_body)
-    private val armBmp = BitmapFactory.decodeResource(resources, R.drawable.boy_arm)
-    private val legBmp = BitmapFactory.decodeResource(resources, R.drawable.boy_leg)
+        // Safe Memory-Efficient Bitmap Loader (Never Crashes on HD Images)
+    private fun loadSafeBitmap(resId: Int, reqSize: Int): Bitmap? {
+        return try {
+            val opts = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            BitmapFactory.decodeResource(resources, resId, opts)
+            var scale = 1
+            while (opts.outWidth / scale > reqSize || opts.outHeight / scale > reqSize) {
+                scale *= 2
+            }
+            val finalOpts = BitmapFactory.Options().apply { inSampleSize = scale }
+            BitmapFactory.decodeResource(resources, resId, finalOpts)
+        } catch (e: Exception) {
+            null
+        }
+    }
+
+    private val bgBmp = loadSafeBitmap(R.drawable.bg, 800)
+    private val head1Bmp = loadSafeBitmap(R.drawable.boy_head1, 300)
+    private val head2Bmp = loadSafeBitmap(R.drawable.boy_head2, 300)
+    private val bodyBmp = loadSafeBitmap(R.drawable.boy_body, 400)
+    private val armBmp = loadSafeBitmap(R.drawable.boy_arm, 300)
+    private val legBmp = loadSafeBitmap(R.drawable.boy_leg, 400)
 
     private val loopRunnable = object : Runnable {
         override fun run() {
