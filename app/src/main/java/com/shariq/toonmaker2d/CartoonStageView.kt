@@ -163,20 +163,30 @@ class CartoonStageView @JvmOverloads constructor(
         canvas.translate(cx, cy + bounce)
         if (flip) canvas.scale(-1f, 1f)
 
-        // Ground Shadow
+                // Ground Shadow
         paint.color = Color.argb(75, 0, 0, 0)
         canvas.drawOval(-charH * 0.16f, charH * 0.44f - bounce, charH * 0.16f, charH * 0.49f - bounce, paint)
 
-        // Draw Proportioned Parts (No Squishing)
-        drawPart(canvas, armBmp, -charH * 0.10f, -charH * 0.26f, armL, charH * 0.34f, 0.5f, 0.12f)
-        drawPart(canvas, legBmp, -charH * 0.05f, -charH * 0.02f, legL, charH * 0.46f, 0.5f, 0.08f)
-        drawPart(canvas, legBmp, charH * 0.05f, -charH * 0.02f, legR, charH * 0.46f, 0.5f, 0.08f)
-        drawPart(canvas, bodyBmp, 0f, -charH * 0.16f, 0f, charH * 0.38f, 0.5f, 0.5f)
-        drawPart(canvas, armBmp, charH * 0.10f, -charH * 0.26f, armR, charH * 0.34f, 0.5f, 0.12f)
+        // 100% Solid Opacity (ताकि लड़का धुंधला न दिखे)
+        paint.alpha = 255
 
+        // 1. Back Arm (Left - कंधे से जुड़ा हुआ)
+        drawPart(canvas, armBmp, -charH * 0.06f, -charH * 0.24f, armL, charH * 0.34f, 0.5f, 0.10f)
+
+        // 2. Back Leg & 3. Front Leg (कमर के अंदर जुड़े हुए)
+        drawPart(canvas, legBmp, -charH * 0.035f, -charH * 0.04f, legL, charH * 0.48f, 0.5f, 0.06f)
+        drawPart(canvas, legBmp, charH * 0.035f, -charH * 0.04f, legR, charH * 0.48f, 0.5f, 0.06f)
+
+        // 4. Torso (पीली हुडी बीच में)
+        drawPart(canvas, bodyBmp, 0f, -charH * 0.15f, 0f, charH * 0.38f, 0.5f, 0.5f)
+
+        // 5. Front Arm (Right - कंधे से जुड़ा हुआ)
+        drawPart(canvas, armBmp, charH * 0.06f, -charH * 0.24f, armR, charH * 0.34f, 0.5f, 0.10f)
+
+        // 6. Head (कॉलर पर बिल्कुल सटा हुआ)
         val mouthOpen = isTalking && (if (micAmplitude > 12f) (tick.toInt() % 4 < 2) else (sin(tick * 2.8f) > 0))
         val activeHead = if (mouthOpen) head2Bmp else head1Bmp
-        drawPart(canvas, activeHead, 0f, -charH * 0.32f, headTilt, charH * 0.31f, 0.5f, 0.88f)
+        drawPart(canvas, activeHead, 0f, -charH * 0.28f, headTilt, charH * 0.32f, 0.5f, 0.90f)
 
         canvas.restore()
 
