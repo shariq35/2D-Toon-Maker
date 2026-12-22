@@ -35,47 +35,60 @@ class MainActivity : AppCompatActivity() {
     private var tempVideoFile: File? = null
     private var rewardedAd: RewardedAd? = null
     private val testRewardedId = "ca-app-pub-3940256099942544/5224354917"
-
+   
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContentView(R.layout.activity_main)
+        try {
+            setContentView(R.layout.activity_main)
 
-        stage = findViewById(R.id.cartoonStage)
-        tvStatus = findViewById(R.id.tvStatus)
-        btnRec = findViewById(R.id.btnRec)
-        btnSave = findViewById(R.id.btnSave)
-        btnRatio = findViewById(R.id.btnRatio)
-        btnDuration = findViewById(R.id.btnDuration)
+            stage = findViewById(R.id.cartoonStage)
+            tvStatus = findViewById(R.id.tvStatus)
+            btnRec = findViewById(R.id.btnRec)
+            btnSave = findViewById(R.id.btnSave)
+            btnRatio = findViewById(R.id.btnRatio)
+            btnDuration = findViewById(R.id.btnDuration)
 
-        MobileAds.initialize(this) {}
-        loadRewardedAd()
+            try {
+                MobileAds.initialize(this) {}
+                loadRewardedAd()
+            } catch (e: Exception) {}
 
-        btnRatio.setOnClickListener {
-            stage.isVertical916 = !stage.isVertical916
-            btnRatio.text = if (stage.isVertical916) "9:16" else "16:9"
-            stage.invalidate()
-        }
+            btnRatio.setOnClickListener {
+                stage.isVertical916 = !stage.isVertical916
+                btnRatio.text = if (stage.isVertical916) "9:16" else "16:9"
+                stage.invalidate()
+            }
 
-        btnDuration.setOnClickListener {
-            recordSeconds = if (recordSeconds == 10) 5 else 10
-            btnDuration.text = "${recordSeconds}s"
-        }
+            btnDuration.setOnClickListener {
+                recordSeconds = if (recordSeconds == 10) 5 else 10
+                btnDuration.text = "${recordSeconds}s"
+            }
 
-        findViewById<Button>(R.id.btnIdle).setOnClickListener { stage.action = CartoonStageView.Action.IDLE }
-        findViewById<Button>(R.id.btnWalk).setOnClickListener { stage.action = CartoonStageView.Action.WALK }
-        findViewById<Button>(R.id.btnWave).setOnClickListener { stage.action = CartoonStageView.Action.WAVE }
-        findViewById<Button>(R.id.btnJump).setOnClickListener { stage.action = CartoonStageView.Action.JUMP }
-        findViewById<Button>(R.id.btnTalk).setOnClickListener { stage.action = CartoonStageView.Action.TALK }
-        findViewById<Button>(R.id.btnFlip).setOnClickListener { stage.flip = !stage.flip }
+            findViewById<Button>(R.id.btnIdle).setOnClickListener { stage.action = CartoonStageView.Action.IDLE }
+            findViewById<Button>(R.id.btnWalk).setOnClickListener { stage.action = CartoonStageView.Action.WALK }
+            findViewById<Button>(R.id.btnWave).setOnClickListener { stage.action = CartoonStageView.Action.WAVE }
+            findViewById<Button>(R.id.btnJump).setOnClickListener { stage.action = CartoonStageView.Action.JUMP }
+            findViewById<Button>(R.id.btnTalk).setOnClickListener { stage.action = CartoonStageView.Action.TALK }
+            findViewById<Button>(R.id.btnFlip).setOnClickListener { stage.flip = !stage.flip }
 
-        btnRec.setOnClickListener {
-            if (isRecording) stopRecording() else checkMicAndStart()
-        }
+            btnRec.setOnClickListener {
+                if (isRecording) stopRecording() else checkMicAndStart()
+            }
 
-        btnSave.setOnClickListener {
-            showAdAndSaveVideo()
+            btnSave.setOnClickListener {
+                showAdAndSaveVideo()
+            }
+        } catch (e: Exception) {
+            val errText = TextView(this).apply {
+                text = "Error: ${e.message}\n\n${e.cause}"
+                textSize = 16f
+                setPadding(40, 80, 40, 40)
+            }
+            setContentView(errText)
         }
     }
+
+    
     private fun loadRewardedAd() {
         val adRequest = AdRequest.Builder().build()
         RewardedAd.load(this, testRewardedId, adRequest, object : RewardedAdLoadCallback() {
