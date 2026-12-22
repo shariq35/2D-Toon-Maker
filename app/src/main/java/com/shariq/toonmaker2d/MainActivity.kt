@@ -4,11 +4,13 @@ import android.Manifest
 import android.content.ContentValues
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
+import android.graphics.Color
 import android.media.*
 import android.os.*
 import android.provider.MediaStore
 import android.view.View
 import android.widget.Button
+import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
@@ -35,18 +37,82 @@ class MainActivity : AppCompatActivity() {
     private var tempVideoFile: File? = null
     private var rewardedAd: RewardedAd? = null
     private val testRewardedId = "ca-app-pub-3940256099942544/5224354917"
-   
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         try {
-            setContentView(R.layout.activity_main)
+            val root = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                setBackgroundColor(Color.parseColor("#0F172A"))
+            }
 
-            stage = findViewById(R.id.cartoonStage)
-            tvStatus = findViewById(R.id.tvStatus)
-            btnRec = findViewById(R.id.btnRec)
-            btnSave = findViewById(R.id.btnSave)
-            btnRatio = findViewById(R.id.btnRatio)
-            btnDuration = findViewById(R.id.btnDuration)
+            // Top Studio Bar
+            val topBar = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                setPadding(24, 24, 24, 24)
+                setBackgroundColor(Color.parseColor("#1E293B"))
+            }
+            val title = TextView(this).apply {
+                text = "🎬 2D Toon Maker"
+                setTextColor(Color.parseColor("#FACC15"))
+                textSize = 16f
+                layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
+            }
+            btnRatio = Button(this).apply { text = "16:9" }
+            btnDuration = Button(this).apply { text = "10s" }
+            btnRec = Button(this).apply {
+                text = "● REC"
+                setBackgroundColor(Color.parseColor("#DC2626"))
+                setTextColor(Color.WHITE)
+            }
+            topBar.addView(title); topBar.addView(btnRatio); topBar.addView(btnDuration); topBar.addView(btnRec)
+
+            // Status Bar
+            val statusBar = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                setPadding(24, 12, 24, 12)
+            }
+            tvStatus = TextView(this).apply {
+                text = "तैयार (कैरेक्टर को उंगली से हिलाएं)"
+                setTextColor(Color.LTGRAY)
+                layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
+            }
+            btnSave = Button(this).apply {
+                text = "⬇️ Save"
+                visibility = View.GONE
+                setBackgroundColor(Color.parseColor("#16A34A"))
+                setTextColor(Color.WHITE)
+            }
+            statusBar.addView(tvStatus); statusBar.addView(btnSave)
+
+            // 60 FPS Cartoon Stage
+            stage = CartoonStageView(this).apply {
+                layoutParams = LinearLayout.LayoutParams(-1, 0, 1f)
+            }
+
+            // Bottom Character Action Controls
+            val botBar = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                setPadding(12, 16, 12, 16)
+                setBackgroundColor(Color.parseColor("#1E293B"))
+            }
+            fun makeActBtn(label: String, onClick: () -> Unit): Button {
+                return Button(this).apply {
+                    text = label
+                    textSize = 11f
+                    layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
+                    setOnClickListener { onClick() }
+                }
+            }
+            botBar.addView(makeActBtn("🧍 खड़ा") { stage.action = CartoonStageView.Action.IDLE })
+            botBar.addView(makeActBtn("🚶 चलो") { stage.action = CartoonStageView.Action.WALK })
+            botBar.addView(makeActBtn("👋 हेलो") { stage.action = CartoonStageView.Action.WAVE })
+            botBar.addView(makeActBtn("⬆️ कूदो") { stage.action = CartoonStageView.Action.JUMP })
+            botBar.addView(makeActBtn("🗣️ बोलो") { stage.action = CartoonStageView.Action.TALK })
+            botBar.addView(makeActBtn("🔄 पलटो") { stage.flip = !stage.flip })
+
+            root.addView(topBar); root.addView(statusBar); root.addView(stage); root.addView(botBar)
+            setContentView(root)
 
             try {
                 MobileAds.initialize(this) {}
@@ -58,46 +124,25 @@ class MainActivity : AppCompatActivity() {
                 btnRatio.text = if (stage.isVertical916) "9:16" else "16:9"
                 stage.invalidate()
             }
-
             btnDuration.setOnClickListener {
                 recordSeconds = if (recordSeconds == 10) 5 else 10
                 btnDuration.text = "${recordSeconds}s"
             }
+            btnRec.setOnClickListener { if (isRecording) stopRecording() else checkMicAndStart() }
+            btnSave.setOnClickListener { showAdAndSaveVideo() }
 
-            findViewById<Button>(R.id.btnIdle).setOnClickListener { stage.action = CartoonStageView.Action.IDLE }
-            findViewById<Button>(R.id.btnWalk).setOnClickListener { stage.action = CartoonStageView.Action.WALK }
-            findViewById<Button>(R.id.btnWave).setOnClickListener { stage.action = CartoonStageView.Action.WAVE }
-            findViewById<Button>(R.id.btnJump).setOnClickListener { stage.action = CartoonStageView.Action.JUMP }
-            findViewById<Button>(R.id.btnTalk).setOnClickListener { stage.action = CartoonStageView.Action.TALK }
-            findViewById<Button>(R.id.btnFlip).setOnClickListener { stage.flip = !stage.flip }
-
-            btnRec.setOnClickListener {
-                if (isRecording) stopRecording() else checkMicAndStart()
-            }
-
-            btnSave.setOnClickListener {
-                showAdAndSaveVideo()
-            }
         } catch (e: Exception) {
-            val errText = TextView(this).apply {
-                text = "Error: ${e.message}\n\n${e.cause}"
-                textSize = 16f
+            setContentView(TextView(this).apply {
+                text = "Error: ${e.message}"
                 setPadding(40, 80, 40, 40)
-            }
-            setContentView(errText)
+            })
         }
     }
-
-    
     private fun loadRewardedAd() {
         val adRequest = AdRequest.Builder().build()
         RewardedAd.load(this, testRewardedId, adRequest, object : RewardedAdLoadCallback() {
-            override fun onAdLoaded(ad: RewardedAd) {
-                rewardedAd = ad
-            }
-            override fun onAdFailedToLoad(err: LoadAdError) {
-                rewardedAd = null
-            }
+            override fun onAdLoaded(ad: RewardedAd) { rewardedAd = ad }
+            override fun onAdFailedToLoad(err: LoadAdError) { rewardedAd = null }
         })
     }
 
@@ -152,7 +197,6 @@ class MainActivity : AppCompatActivity() {
                 var muxerStarted = false
                 val bufferInfo = MediaCodec.BufferInfo()
 
-                // Mic Amplitude Listener for Lip-Sync
                 val minBuf = AudioRecord.getMinBufferSize(16000, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT)
                 val audioRecord = AudioRecord(MediaRecorder.AudioSource.MIC, 16000, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT, minBuf)
                 val audioBuf = ShortArray(minBuf)
@@ -162,7 +206,6 @@ class MainActivity : AppCompatActivity() {
                     if (!isRecording) break
                     val frameStart = System.currentTimeMillis()
 
-                    // Read Mic Level
                     val read = audioRecord.read(audioBuf, 0, audioBuf.size)
                     if (read > 0) {
                         var sum = 0.0
@@ -172,10 +215,9 @@ class MainActivity : AppCompatActivity() {
 
                     runOnUiThread {
                         val secLeft = recordSeconds - (i / fps)
-                        tvStatus.text = "🔴 रिकॉर्डिंग चल रही है... ${secLeft}s बाकी"
+                        tvStatus.text = "🔴 रिकॉर्डिंग... ${secLeft}s बाकी"
                     }
 
-                    // Draw Frame onto MediaCodec Surface
                     val bmp = stage.captureCurrentFrame()
                     val scaled = Bitmap.createScaledBitmap(bmp, width, height, true)
                     val canvas = inputSurface.lockCanvas(null)
@@ -218,7 +260,6 @@ class MainActivity : AppCompatActivity() {
             }
         }.start()
     }
-
     private fun drainEncoder(
         codec: MediaCodec, muxer: MediaMuxer, info: MediaCodec.BufferInfo, endOfStream: Boolean,
         getTrack: () -> Int, setTrack: (Int) -> Unit,
